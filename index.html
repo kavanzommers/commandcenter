@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client Ops Command Center</title>
+<style>
+:root {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8f8f7;
+  --bg-tertiary: #f1f0ed;
+  --text-primary: #111110;
+  --text-secondary: #6f6e69;
+  --text-hint: #b0afa9;
+  --border-subtle: rgba(0,0,0,0.08);
+  --border-light: rgba(0,0,0,0.13);
+  --border-medium: rgba(0,0,0,0.2);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-primary: #1c1c1a;
+    --bg-secondary: #252523;
+    --bg-tertiary: #141413;
+    --text-primary: #e8e7e3;
+    --text-secondary: #9c9b95;
+    --text-hint: #5a5a55;
+    --border-subtle: rgba(255,255,255,0.07);
+    --border-light: rgba(255,255,255,0.12);
+    --border-medium: rgba(255,255,255,0.18);
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);font-size:13px;color:var(--text-primary);background:var(--bg-tertiary);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+input,select,button{font-family:inherit;font-size:12px;color:var(--text-primary)}
+input[type=text]{background:var(--bg-primary);border:0.5px solid var(--border-light);border-radius:var(--radius-sm);padding:5px 8px;outline:none;color:var(--text-primary)}
+input[type=text]:focus{border-color:var(--border-medium)}
+select{background:var(--bg-primary);border:0.5px solid var(--border-light);border-radius:var(--radius-sm);padding:5px 8px;outline:none;cursor:pointer}
+select:focus{border-color:var(--border-medium)}
+input[type=checkbox]{cursor:pointer;accent-color:#E24B4A;width:13px;height:13px;flex-shrink:0}
+button{cursor:pointer;background:none;border:none;padding:0}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:2px}
+.item-row:hover{background:var(--bg-secondary)!important}
+.item-row:hover .hover-actions{display:flex!important}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+const STORAGE_KEY = "copv3_kavan_2026";
+const SECTIONS = [
+  {name:"Escalations",color:"#E24B4A"},
+  {name:"Text Campaigns",color:"#888780"},
+  {name:"Client Ops Weekly",color:"#378ADD"},
+  {name:"Launch Ops",color:"#3B6D11"},
+  {name:"Account Ops",color:"#185FA5"},
+  {name:"US Urology Partners",color:"#534AB7"},
+  {name:"Rock Valley / Slate",color:"#534AB7"},
+  {name:"Summa Health",color:"#1D9E75"},
+  {name:"Client Ops Enablement",color:"#378ADD"},
+  {name:"Team Pain Points",color:"#BA7517"},
+  {name:"Personal",color:"#888780"},
+  {name:"Sales",color:"#888780"},
+];
+const PRI_ORDER = {P0:0,High:1,Medium:2,Normal:3};
+const PRI_COLOR = {P0:"#E24B4A",High:"#F07828",Medium:"#BA7517",Normal:"#888780"};
+const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+const daysSince = ts => Math.floor((Date.now()-ts)/86400000);
+const isStale = ts => daysSince(ts) >= 7;
+
+const SEED = [
+  ["Reddy Care — tablet approach","Escalations","P0",""],
+  ["Raleigh A/R / Recon","Escalations","P0","Gopika"],
+  ["Precision Imaging — cash flow","Escalations","P0","Gopika"],
+  ["Steamboat","Escalations","P0",""],
+  ["Align Spine — cash flow","Escalations","P0",""],
+  ["Beyond Podiatry — AIR timeline + agentic AI integration","Escalations","P0",""],
+  ["Raleigh Ortho — Ross, Brian","Text Campaigns","High",""],
+  ["Precision Imaging — Josh","Text Campaigns","High",""],
+  ["USUP / UOI — Rey","Text Campaigns","High",""],
+  ["Lattimore — Kearns","Text Campaigns","High",""],
+  ["Lockbox Details — offering, implementation, etc.","Client Ops Weekly","Normal",""],
+  ["Self Pay Refresher","Client Ops Weekly","Normal",""],
+  ["Client Ops deck (slides)","Client Ops Weekly","Normal",""],
+  ["Add metrics check to EOW status updates","Launch Ops","P0",""],
+  ["Path to unblock Athena for Greg","Launch Ops","P0","Greg"],
+  ["BaseCamp reading from Dhruv","Launch Ops","P0",""],
+  ["Launch post-mortem template","Launch Ops","P0",""],
+  ["Hiring Big Bets","Launch Ops","High",""],
+  ["Confirm Gray path forward — Corey handling + Gray role","Launch Ops","High","Corey"],
+  ["HPH Reporting — mgmt, month-end close UB+activity, performance, net revenue","Launch Ops","High","Gopika"],
+  ["HPH Support for Gopika OOO","Launch Ops","Medium",""],
+  ["FQHC Divestiture","Launch Ops","Medium",""],
+  ["Review Q1 Planning Action Items & Finalize OKRs","Launch Ops","Medium",""],
+  ["Posting Configs Process Update — Aahana","Launch Ops","Medium","Aahana"],
+  ["Update case study for interviews","Launch Ops","Medium",""],
+  ["Review EOW updates — TLs to include launch process focus bullet","Launch Ops","Normal",""],
+  ["Confirm approved tooling — PII / BAA perspective","Launch Ops","Normal",""],
+  ["Recon portals — Amir","Launch Ops","Normal","Amir"],
+  ["SALSA","Launch Ops","Normal",""],
+  ["Slack cleanup + channel tracking","Launch Ops","Normal",""],
+  ["Re-assess quality of DC — ask for product/support feedback","Launch Ops","Normal",""],
+  ["Restore First Documentation for Legal","Launch Ops","Normal","Gopika"],
+  ["Firm up scoping guidelines — sites w/ % splits of services","Launch Ops","Normal",""],
+  ["Kill White Rock","Launch Ops","Normal","JT"],
+  ["Launch post-GLD structure","Launch Ops","Normal",""],
+  ["Metrics Motorway Review","Launch Ops","Normal",""],
+  ["$ launched / managed per launcher + leaderboard view","Launch Ops","Normal",""],
+  ["State of Launch email cadence","Launch Ops","Normal",""],
+  ["Dash for predicted sentiment of signed + launching sites","Launch Ops","Normal",""],
+  ["Updated Billing Disco Retool / approach — AM/SME involvement","Launch Ops","Normal",""],
+  ["Move Account Ops to Support email","Account Ops","High","Julian / David"],
+  ["David OOO Plan","Account Ops","High","David"],
+  ["Raleigh / Lattimore Dash — all Strategic PT","Account Ops","Normal",""],
+  ["Account Renewal Status Retool","Account Ops","Normal",""],
+  ["Ramp on all things AIR","Account Ops","Normal",""],
+  ["Ramp on PT metrics and rev debugs","Account Ops","Normal",""],
+  ["1-page tear sheet feedback","Account Ops","Normal",""],
+  ["Stand up muscle for system outage comms","Account Ops","Normal",""],
+  ["Renewals meeting — detailed look at renewal forecast","Account Ops","Normal",""],
+  ["Defining the AM role","Account Ops","Normal",""],
+  ["GLD Shift","US Urology Partners","High","Gopika"],
+  ["iSalus path forward — Selenium w/ 2FA or HL7","US Urology Partners","High",""],
+  ["Reporting / Audit / Compliance requirements — samples","US Urology Partners","High","Gopika"],
+  ["IR Charges Situation — Gopika to de-risk","US Urology Partners","High","Gopika"],
+  ["Process map review","US Urology Partners","Normal",""],
+  ["Net revenue review w/ Rey","US Urology Partners","Normal","Rey"],
+  ["Milenia discovery — patient balances, collections, card on file, mobile pay","US Urology Partners","Normal",""],
+  ["GFE","US Urology Partners","Normal",""],
+  ["GL maintenance via Workday integration","US Urology Partners","Normal",""],
+  ["Reporting requirements — Medicare Cost Report, Eric Ops Reports, Wendy Slate","Rock Valley / Slate","High","JT"],
+  ["Product Roadmap Review — Custom Terms + Linear board","Rock Valley / Slate","Normal",""],
+  ["AIR PT roadmap (Greg's file) + Newsletter","Rock Valley / Slate","Normal","Greg"],
+  ["Post-pilot plan — momentum + how to measure success","Summa Health","Normal","Alec"],
+  ["Co-present w/ Tiffany at SteerCo — Summa + Commure portfolio metrics","Summa Health","Normal","Alec"],
+  ["On-site session to review pilot","Summa Health","Normal",""],
+  ["Client Ops Enablement doc","Client Ops Enablement","Normal",""],
+  ["Linear — ACCINFR projects timeline","Client Ops Enablement","Normal",""],
+  ["Onboarding Form → Insights","Team Pain Points","Normal",""],
+  ["Global handling of DME requirements","Team Pain Points","Normal","Shyam"],
+  ["Reporting capabilities training — Launcher sessions w/ Max","Team Pain Points","Normal","Max"],
+  ["Gold standard RCM delivery docs + folder","Team Pain Points","Normal",""],
+  ["Making accounts / linking to Scribe and AIR for providers","Team Pain Points","Normal",""],
+  ["Insurance groups — leverage for fee schedule mapping","Team Pain Points","Normal",""],
+  ["Kill spotcheck@getathelas.com + introduce proper distro lists","Team Pain Points","Normal",""],
+  ["Long-term housing","Personal","Normal",""],
+  ["Cashless exercise of options w/ Dan B","Personal","Normal",""],
+  ["Tax filing","Personal","Normal",""],
+];
+
+function makeSeed() {
+  return SEED.map(([text,section,priority,owner]) => ({
+    id: uid(), text, section, priority, owner,
+    addedAt: Date.now(), archived: false, pinned: false
+  }));
+}
+
+// ---- State ----
+let state = { items: [], openSections: new Set(["Escalations","Launch Ops"]) };
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      state.items = s.items || makeSeed();
+      state.openSections = new Set(s.openSections || ["Escalations","Launch Ops"]);
+    } else {
+      state.items = makeSeed();
+    }
+  } catch(e) {
+    state.items = makeSeed();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      items: state.items,
+      openSections: [...state.openSections]
+    }));
+  } catch(e) {}
+}
+
+// ---- Computed ----
+function active() { return state.items.filter(i => !i.archived); }
+function focusItems() {
+  return active().filter(i => i.priority==="P0"||i.priority==="High"||i.pinned)
+    .sort((a,b) => PRI_ORDER[a.priority]-PRI_ORDER[b.priority]);
+}
+function secItems(name) {
+  return active().filter(i => i.section===name)
+    .sort((a,b) => PRI_ORDER[a.priority]-PRI_ORDER[b.priority]);
+}
+function hotCount(name) { return active().filter(i=>i.section===name&&(i.priority==="P0"||i.priority==="High")).length; }
+function secColor(name) { return SECTIONS.find(s=>s.name===name)?.color||"#888"; }
+
+// ---- Mutations ----
+function archiveItem(id) { state.items = state.items.map(i=>i.id===id?{...i,archived:true}:i); saveState(); render(); }
+function pinItem(id) { state.items = state.items.map(i=>i.id===id?{...i,pinned:!i.pinned}:i); saveState(); render(); }
+function toggleSection(name) {
+  state.openSections.has(name)?state.openSections.delete(name):state.openSections.add(name);
+  saveState(); render();
+}
+function addItem(text, section, priority, owner) {
+  if(!text.trim()) return;
+  state.items.push({id:uid(),text:text.trim(),section,priority,owner:owner||"",addedAt:Date.now(),archived:false,pinned:false});
+  saveState(); render();
+}
+
+// ---- DOM helpers ----
+function el(tag, attrs, ...children) {
+  const e = document.createElement(tag);
+  if(attrs) Object.entries(attrs).forEach(([k,v])=>{
+    if(k==="style") Object.assign(e.style, v);
+    else if(k==="on") Object.entries(v).forEach(([ev,fn])=>e.addEventListener(ev,fn));
+    else if(k==="cls") e.className=v;
+    else e.setAttribute(k,v);
+  });
+  children.flat().forEach(c=>c!=null&&e.append(typeof c==="string"?document.createTextNode(c):c));
+  return e;
+}
+
+function pill(label, red) {
+  return el("span",{style:{
+    padding:"2px 8px",borderRadius:"999px",fontSize:"11px",fontWeight:"500",
+    background:red?"rgba(226,75,74,0.1)":"var(--bg-secondary)",
+    color:red?"#E24B4A":"var(--text-secondary)",
+    border:"0.5px solid "+(red?"rgba(226,75,74,0.25)":"var(--border-subtle)")
+  }},label);
+}
+
+function renderFocusItem(item) {
+  let done = false;
+  const row = el("div",{style:{
+    padding:"8px 12px",display:"flex",gap:"8px",alignItems:"flex-start",
+    borderBottom:"0.5px solid var(--border-subtle)",
+    background:"var(--bg-primary)",transition:"opacity 0.25s"
+  }});
+  const cb = el("input",{type:"checkbox",on:{change:()=>{
+    if(done) return; done=true;
+    row.style.opacity="0.3"; cb.disabled=true;
+    setTimeout(()=>archiveItem(item.id),300);
+  }}});
+  cb.style.marginTop="2px";
+  const info = el("div",{style:{flex:"1",minWidth:"0"}},
+    el("div",{style:{fontSize:"12.5px",lineHeight:"1.35",wordBreak:"break-word",color:"var(--text-primary)"}},item.text),
+    el("div",{style:{display:"flex",gap:"5px",alignItems:"center",marginTop:"3px"}},
+      el("span",{style:{fontSize:"10px",color:"var(--text-hint)"}},item.section),
+      ...(item.owner?[el("span",{style:{fontSize:"10px",color:"var(--text-hint)"}}, "· "+item.owner)]:[])
+    )
+  );
+  const dot = el("span",{style:{width:"6px",height:"6px",borderRadius:"50%",background:PRI_COLOR[item.priority],flexShrink:"0",marginTop:"4px"}});
+  row.append(cb, info, dot);
+  return row;
+}
+
+function renderItemRow(item) {
+  let done = false;
+  const d = daysSince(item.addedAt);
+  const stale = isStale(item.addedAt);
+  const row = el("div",{cls:"item-row",style:{
+    display:"flex",alignItems:"center",gap:"7px",padding:"5px 10px",
+    borderBottom:"0.5px solid var(--border-subtle)",transition:"opacity 0.2s, background 0.1s"
+  }});
+  const cb = el("input",{type:"checkbox",on:{change:()=>{
+    if(done)return; done=true;
+    row.style.opacity="0.3"; cb.disabled=true;
+    setTimeout(()=>archiveItem(item.id),300);
+  }}});
+  const txt = el("span",{style:{flex:"1",fontSize:"12px",minWidth:"0",wordBreak:"break-word",lineHeight:"1.35",color:"var(--text-primary)"}},item.text);
+  const owner = item.owner ? el("span",{style:{
+    fontSize:"10px",padding:"1px 6px",background:"var(--bg-secondary)",
+    border:"0.5px solid var(--border-subtle)",borderRadius:"999px",
+    color:"var(--text-secondary)",flexShrink:"0",whiteSpace:"nowrap"
+  }},item.owner) : null;
+  const age = el("span",{style:{fontSize:"10px",color:stale?"#E24B4A":"var(--text-hint)",flexShrink:"0",whiteSpace:"nowrap"}},d+"d");
+  const priDot = item.priority!=="Normal" ? el("span",{style:{width:"5px",height:"5px",borderRadius:"50%",background:PRI_COLOR[item.priority],flexShrink:"0"}}) : null;
+  const pinBtn = el("button",{on:{click:()=>pinItem(item.id)},title:item.pinned?"Unpin":"Pin to focus"},
+    el("span",{style:{fontSize:"11px",padding:"2px 5px",color:item.pinned?"#378ADD":"var(--text-hint)",display:"block"}}, "◆")
+  );
+  const archBtn = el("button",{on:{click:()=>{if(done)return;done=true;row.style.opacity="0.3";setTimeout(()=>archiveItem(item.id),300);}},title:"Archive"},
+    el("span",{style:{fontSize:"11px",padding:"2px 5px",color:"var(--text-hint)",display:"block"}}, "✓")
+  );
+  const actions = el("div",{style:{display:"none",gap:"2px",flexShrink:"0"}},pinBtn,archBtn);
+  actions.className="hover-actions";
+  row.append(cb, txt, ...(owner?[owner]:[]), age, ...(priDot?[priDot]:[]), actions);
+  return row;
+}
+
+// ---- Quick add state ----
+let qaSection = "Escalations";
+let qaPriority = "Normal";
+const inlineText = {};
+
+function render() {
+  const root = document.getElementById("root");
+  root.innerHTML = "";
+
+  const act = active();
+  const p0n = act.filter(i=>i.priority==="P0").length;
+  const openN = act.length;
+  const staleN = act.filter(i=>isStale(i.addedAt)).length;
+  const fi = focusItems();
+
+  // Top bar
+  const statsRow = el("div",{style:{display:"flex",gap:"6px",marginBottom:"8px",alignItems:"center"}},
+    pill(p0n+" P0s", p0n>0),
+    pill(openN+" open", false),
+    pill(staleN+" stale", staleN>0)
+  );
+
+  const qaInput = el("input",{type:"text",placeholder:"Quick add item..."});
+  Object.assign(qaInput.style,{flex:"1",minWidth:"0"});
+  let currentQaText = "";
+  qaInput.addEventListener("input",e=>currentQaText=e.target.value);
+
+  const secSel = el("select",{on:{change:e=>qaSection=e.target.value}});
+  Object.assign(secSel.style,{maxWidth:"160px",minWidth:"110px"});
+  SECTIONS.forEach(s=>{
+    const o=document.createElement("option");
+    o.value=s.name; o.textContent=s.name;
+    if(s.name===qaSection) o.selected=true;
+    secSel.append(o);
+  });
+
+  const priSel = el("select",{on:{change:e=>qaPriority=e.target.value}});
+  Object.assign(priSel.style,{width:"76px"});
+  ["P0","High","Medium","Normal"].forEach(p=>{
+    const o=document.createElement("option");
+    o.value=p; o.textContent=p;
+    if(p===qaPriority) o.selected=true;
+    priSel.append(o);
+  });
+
+  const addBtn = el("button",{on:{click:()=>{addItem(currentQaText,qaSection,qaPriority,"");qaInput.value="";currentQaText="";}}},
+    el("span",{style:{display:"block",padding:"5px 12px",background:"var(--text-primary)",color:"var(--bg-primary)",borderRadius:"var(--radius-sm)",fontSize:"12px",whiteSpace:"nowrap"}},"Add")
+  );
+  const doAdd=()=>{addItem(currentQaText,qaSection,qaPriority,"");qaInput.value="";currentQaText="";};
+  qaInput.addEventListener("keydown",e=>e.key==="Enter"&&doAdd());
+
+  const qaRow = el("div",{style:{display:"flex",gap:"6px",alignItems:"center"}},qaInput,secSel,priSel,addBtn);
+  const topBar = el("div",{style:{
+    background:"var(--bg-primary)",borderBottom:"0.5px solid var(--border-subtle)",
+    padding:"8px 12px",flexShrink:"0"
+  }},statsRow,qaRow);
+
+  // Left panel
+  const focusHeader = el("div",{style:{
+    padding:"9px 12px 8px",borderBottom:"0.5px solid var(--border-subtle)",
+    display:"flex",alignItems:"center",gap:"8px",flexShrink:"0",background:"var(--bg-secondary)"
+  }},
+    el("span",{style:{fontSize:"10.5px",fontWeight:"600",letterSpacing:"0.07em",textTransform:"uppercase",color:"var(--text-secondary)"}},"Active Focus"),
+    ...(fi.length>0?[el("span",{style:{background:"#E24B4A",color:"#fff",borderRadius:"999px",fontSize:"10px",fontWeight:"600",padding:"1px 6px"}},String(fi.length))]:[])
+  );
+  const focusBody = el("div",{style:{overflow:"auto",flex:"1"}});
+  if(fi.length===0) {
+    focusBody.append(el("div",{style:{padding:"28px 12px",color:"var(--text-hint)",fontSize:"12px",textAlign:"center"}},"All clear ✓"));
+  } else {
+    fi.forEach(item=>focusBody.append(renderFocusItem(item)));
+  }
+  const leftPanel = el("div",{style:{
+    width:"272px",flexShrink:"0",borderRight:"0.5px solid var(--border-subtle)",
+    display:"flex",flexDirection:"column",overflow:"hidden",background:"var(--bg-primary)"
+  }},focusHeader,focusBody);
+
+  // Right column
+  const rightCol = el("div",{style:{flex:"1",overflow:"auto",padding:"8px",display:"flex",flexDirection:"column",gap:"4px"}});
+  SECTIONS.forEach(sec=>{
+    const hot = hotCount(sec.name);
+    const total = act.filter(i=>i.section===sec.name).length;
+    const si = secItems(sec.name);
+    const isOpen = state.openSections.has(sec.name);
+
+    const chevron = el("span",{style:{
+      color:"var(--text-hint)",fontSize:"11px",
+      transform:isOpen?"rotate(180deg)":"none",transition:"transform 0.15s ease",display:"inline-block"
+    }},"▾");
+
+    const header = el("div",{
+      style:{
+        display:"flex",alignItems:"center",gap:"8px",padding:"8px 10px",cursor:"pointer",userSelect:"none",
+        background:isOpen?"var(--bg-secondary)":"var(--bg-primary)"
+      },
+      on:{click:()=>toggleSection(sec.name)}
+    },
+      el("span",{style:{width:"7px",height:"7px",borderRadius:"50%",background:sec.color,flexShrink:"0"}}),
+      el("span",{style:{fontWeight:"600",fontSize:"12.5px",flex:"1",color:"var(--text-primary)"}},sec.name),
+      ...(hot>0?[el("span",{style:{
+        background:"rgba(226,75,74,0.12)",color:"#E24B4A",borderRadius:"999px",
+        fontSize:"10px",fontWeight:"600",padding:"1px 7px",border:"0.5px solid rgba(226,75,74,0.2)"
+      }},hot+" hot")]:[]),
+      el("span",{style:{color:"var(--text-hint)",fontSize:"11px"}},String(total)),
+      chevron
+    );
+
+    const card = el("div",{style:{
+      border:"0.5px solid var(--border-subtle)",borderRadius:"6px",overflow:"hidden",background:"var(--bg-primary)"
+    }},header);
+
+    if(isOpen) {
+      const body = el("div",{style:{borderTop:"0.5px solid var(--border-subtle)"}});
+      si.forEach(item=>body.append(renderItemRow(item)));
+      const iInput = el("input",{type:"text",placeholder:"+ add item..."});
+      Object.assign(iInput.style,{width:"100%",fontSize:"11.5px",color:"var(--text-secondary)"});
+      iInput.value = inlineText[sec.name]||"";
+      iInput.addEventListener("input",e=>inlineText[sec.name]=e.target.value);
+      iInput.addEventListener("keydown",e=>{
+        if(e.key==="Enter"){addItem(iInput.value,sec.name,"Normal","");inlineText[sec.name]="";}
+      });
+      const addWrap = el("div",{style:{padding:"6px 10px"}},iInput);
+      body.append(addWrap);
+      card.append(body);
+    }
+    rightCol.append(card);
+  });
+
+  const main = el("div",{style:{display:"flex",flex:"1",overflow:"hidden"}},leftPanel,rightCol);
+  root.append(topBar,main);
+  Object.assign(root.style,{display:"flex",flexDirection:"column",height:"100vh",overflow:"hidden"});
+}
+
+loadState();
+render();
+</script>
+</body>
+</html>
